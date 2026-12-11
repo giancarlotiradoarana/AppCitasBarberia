@@ -248,18 +248,18 @@ function renderApp(current = "dashboard") {
     onOpen: () => show("bookings"),
   });
 
-  // Con la base de datos: revisa cada 20 s si entraron reservas desde cualquier teléfono
+  // Con la base de datos: revisa cada 5 s si entraron reservas desde cualquier teléfono
   clearInterval(pollTimer);
   if (isRemote()) {
     pollTimer = setInterval(async () => {
-      if (document.hidden || document.querySelector(".modal.is-open")) return; // no interrumpe un formulario abierto
+      if (document.querySelector(".modal.is-open")) return; // no interrumpe un formulario abierto (en segundo plano también avisa)
       try {
         await refreshData();
         alerts.checkNow();
       } catch (e) {
         if (e.status === 401) { clearToken(); renderLogin(); }
       }
-    }, 20000);
+    }, 5000);
   }
   offDataChange();
   offDataChange = onDataChange((ev) => {

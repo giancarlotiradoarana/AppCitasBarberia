@@ -63,7 +63,7 @@ Reglas (las aplica la base de datos):
 | Negocio | Nombre, subtítulo, WhatsApp del negocio y moneda. |
 
 - **Avisos:** cada acción muestra "Guardando…" y luego un aviso verde cuando la base de datos lo confirma, o uno rojo si falla.
-- **Reservas nuevas:** el admin revisa cada 20 segundos si entraron reservas desde cualquier teléfono.
+- **Reservas nuevas:** el admin revisa cada 5 segundos si entraron reservas desde cualquier teléfono.
 - **Alertas:** con "Activar alertas", cada reserva nueva hace sonar `src/audio/audio.mp3` y muestra una notificación del sistema (el admin debe estar abierto).
 - **Inicio de sesión:** la contraseña se valida en el servidor. La sesión dura 8 horas y se borra al cerrar la pestaña.
 
