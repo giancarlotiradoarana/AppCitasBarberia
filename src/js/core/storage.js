@@ -116,6 +116,7 @@ export const DEFAULTS = {
   categories: CATEGORIES,
   services: SERVICES,
   appointments: [],
+  reviews: [], // calificaciones (solo las carga el admin)
 };
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -208,6 +209,7 @@ function withDefaults(data) {
     ...base,
     ...data,
     appointments: data.appointments || [],
+    reviews: data.reviews || [],
     settings: {
       ...base.settings,
       ...s,
@@ -300,6 +302,8 @@ function sendAdminChanges(before, after) {
   const next = new Map(after.appointments.map((a) => [a.id, a]));
   for (const [id, a] of next) if (prev.has(id) && prev.get(id).status !== a.status) jobs.push({ action: "setStatus", id, status: a.status });
   for (const id of prev.keys()) if (!next.has(id)) jobs.push({ action: "deleteAppointment", id });
+  const nextReviews = new Set((after.reviews || []).map((r) => r.id));
+  for (const r of before.reviews || []) if (!nextReviews.has(r.id)) jobs.push({ action: "deleteReview", id: r.id });
   // En orden, uno tras otro, para que no se pisen
   queue = queue.then(() => runJobs(jobs));
 }

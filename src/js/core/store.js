@@ -47,6 +47,7 @@ export const employees = collection("employees");
 export const services = collection("services");
 export const categories = collection("categories");
 export const appointments = collection("appointments");
+export const reviews = collection("reviews");
 
 export const settings = {
   get: () => load().settings,

@@ -41,6 +41,18 @@ export function buildBookingMessage({ business, barber, service, date, time, nam
   ].join("\n");
 }
 
+/** Negocio -> cliente, después de la cita: pide la calificación con un enlace único. */
+export function buildReviewRequestMessage(a, link, icons = canUseEmoji()) {
+  const first = String(a.clientName || "").split(" ")[0];
+  return [
+    `¡Gracias por venir, *${first}*!${icons ? " 💈" : ""}`,
+    "",
+    `¿Cómo te fue con ${a.barberName}? Tu opinión nos ayuda a mejorar.`,
+    `Califícanos aquí${icons ? " ⭐" : ""} (toma 10 segundos):`,
+    link,
+  ].join("\n");
+}
+
 /** Negocio -> cliente, al pulsar "Confirmar y avisar" en Admin → Reservas. `a` es la cita guardada. */
 export function buildConfirmationMessage(a, icons = canUseEmoji()) {
   const day = formatLongDate(keyToDate(a.date));

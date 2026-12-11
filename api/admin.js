@@ -21,15 +21,17 @@ function guard(request) {
 export async function GET(request) {
   try {
     guard(request);
-    const [settings, roles, employees, categories, services, appointments] = await Promise.all([
+    const [settings, roles, employees, categories, services, appointments, reviews] = await Promise.all([
       sb("/rest/v1/app_settings?id=eq.1&select=data"),
       sb("/rest/v1/roles?select=*&order=position"),
       sb("/rest/v1/employees?select=*&order=position"),
       sb("/rest/v1/categories?select=*&order=position"),
       sb("/rest/v1/services?select=*&order=position"),
       sb("/rest/v1/appointments?select=*&order=day.desc,start_time.desc&limit=5000"),
+      // Si todavía no se ejecutó reviews.sql, la tabla no existe: el admin sigue funcionando sin opiniones
+      sb("/rest/v1/reviews?select=*&order=created_at.desc&limit=5000").catch(() => []),
     ]);
-    return json(fromDb({ settings: settings[0]?.data, roles, employees, categories, services, appointments }));
+    return json(fromDb({ settings: settings[0]?.data, roles, employees, categories, services, appointments, reviews }));
   } catch (e) {
     return json({ error: e.message }, e.status || 500);
   }
@@ -83,6 +85,11 @@ const ACTIONS = {
   async setStatus({ id, status }) {
     if (!SAFE_ID.test(String(id)) || !STATUSES.has(status)) throw new HttpError(400, "Datos inválidos.");
     await sb(`/rest/v1/appointments?id=eq.${id}`, { method: "PATCH", body: { status }, headers: { prefer: "return=minimal" } });
+  },
+
+  async deleteReview({ id }) {
+    if (!SAFE_ID.test(String(id))) throw new HttpError(400, "Datos inválidos.");
+    await sb(`/rest/v1/reviews?id=eq.${id}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
   },
 
   async deleteAppointment({ id }) {

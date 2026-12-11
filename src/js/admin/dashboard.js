@@ -5,6 +5,8 @@ import { formatTime, formatLongDate, keyToDate, dateKey, WEEKDAYS_SHORT } from "
 import { formatPhone } from "../core/validate.js";
 import { STATUS } from "./bookings.js";
 import { icon } from "./icons.js";
+import { reviewSummary, stars, fmt } from "./reviews.js";
+import { reviews } from "../core/store.js";
 
 const active = (a) => a.status !== "cancelled";
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -51,6 +53,11 @@ export const dashboard = {
 
     const s = settings.get();
     const user = "Administrador";
+
+    // ---------- Opiniones ----------
+    const rv = reviewSummary();
+    const weekAgo = addDays(now, -7).toISOString();
+    const lastLow = reviews.all().find((r) => r.rating <= 3 && r.createdAt >= weekAgo); // ya vienen ordenadas, la más reciente primero
 
     // ---------- Caja de hoy ----------
     // Una cita "ya atendida" es la que empezó antes de esta hora; el resto es lo que falta por cobrar.
@@ -211,6 +218,21 @@ export const dashboard = {
               <span class="rank__bar"><i style="width:${(r.n / topN) * 100}%"></i></span>
               <span class="rank__n">${r.n}</span>
             </li>`).join("")}</ol>` : `<p class="dash-empty">Aún no hay suficientes reservas para mostrar el ranking.</p>`}
+        </section>
+
+        <section class="dash-panel">
+          <header class="dash-panel__head">
+            <h3>Opiniones de clientes</h3>
+            <button class="dash-link" type="button" data-go="reviews">Ver todas ${icon("arrow", 14)}</button>
+          </header>
+          ${rv.count ? `
+            <div class="dash-rating">
+              <strong>${fmt(rv.average)}</strong>
+              <div>${stars(Math.round(rv.average))}<small>${rv.count} opinión${rv.count === 1 ? "" : "es"}</small></div>
+            </div>
+            <ul class="health">${rv.barbers.slice(0, 4).map((b) => `<li><span style="flex:1">${esc(b.name)}</span><strong>${fmt(b.average)} ★</strong><small style="color:var(--muted)">(${b.count})</small></li>`).join("")}</ul>
+            ${lastLow ? `<p class="dash-alert">${icon("alert", 14)} Última opinión baja: ${lastLow.rating} ★ de ${esc(lastLow.clientName)}${lastLow.comment ? ` — “${esc(lastLow.comment.slice(0, 80))}${lastLow.comment.length > 80 ? "…" : ""}”` : ""}</p>` : ""}`
+          : `<p class="dash-empty">Aún no hay opiniones. Cuando una cita pase, pulsa «Pedir calificación» en Reservas.</p>`}
         </section>
 
         <section class="dash-panel">

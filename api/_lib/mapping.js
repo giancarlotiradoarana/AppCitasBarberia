@@ -33,9 +33,16 @@ export const appointmentFromDb = (a) => ({
   price: num(a.price), priceMax: num(a.price_max), duration: a.duration,
   date: a.day, time: String(a.start_time).slice(0, 5),
   clientName: a.client_name, clientPhone: a.client_phone, status: a.status, createdAt: a.created_at,
+  reviewToken: a.review_token || null, // solo lo ve el admin: va en el enlace para calificar
 });
 
-export function fromDb({ settings, roles = [], employees = [], categories = [], services = [], appointments }) {
+export const reviewFromDb = (r) => ({
+  id: r.id, appointmentId: r.appointment_id, barberId: r.barber_id, barberName: r.barber_name,
+  serviceName: r.service_name, clientName: r.client_name, rating: r.rating, mood: r.mood,
+  comment: r.comment, createdAt: r.created_at,
+});
+
+export function fromDb({ settings, roles = [], employees = [], categories = [], services = [], appointments, reviews }) {
   const data = {
     settings: settings || {},
     roles: roles.map(roleFromDb),
@@ -44,5 +51,6 @@ export function fromDb({ settings, roles = [], employees = [], categories = [], 
     services: services.map(serviceFromDb),
   };
   if (appointments) data.appointments = appointments.map(appointmentFromDb);
+  if (reviews) data.reviews = reviews.map(reviewFromDb);
   return data;
 }

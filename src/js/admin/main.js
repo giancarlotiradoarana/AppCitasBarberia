@@ -9,6 +9,7 @@ import { servicesSection } from "./catalog.js";
 import { scheduleSection } from "./schedule.js";
 import { bookingsSection } from "./bookings.js";
 import { reportsSection } from "./reports.js";
+import { reviewsSection } from "./reviews.js";
 import { icon } from "./icons.js";
 import * as alerts from "./alerts.js";
 import { init as initData, refresh as refreshData, onChange as onDataChange, isRemote } from "../core/storage.js";
@@ -37,6 +38,7 @@ const pendingCount = () => {
 const SECTIONS = [
   { id: "dashboard", icon: "grid", ...dashboard },
   { id: "bookings", icon: "calendar", ...bookingsSection, badge: () => ({ n: pendingCount(), tone: "orange" }) },
+  { id: "reviews", icon: "star", ...reviewsSection },
   { id: "reports", icon: "chart", ...reportsSection },
   { id: "staff", icon: "users", ...staff, badge: () => ({ n: getBarbers().length, tone: "green" }) },
   { id: "roles", icon: "shield", ...rolesSection },

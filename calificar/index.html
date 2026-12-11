@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#f26f1b" />
+  <title>Califica tu visita · Barbería Wendeadpool</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../src/icon/icon-32.png" />
+  <link rel="apple-touch-icon" href="../src/icon/icon-180.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,600;0,700;1,600;1,800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../src/css/base.css" />
+  <link rel="stylesheet" href="../src/css/review.css" />
+</head>
+<body>
+  <main class="app review">
+    <div class="glow"></div>
+    <div class="review__wrap">
+      <img class="review__logo" src="../src/icon/logo.png" alt="Barbería Wendeadpool" width="251" height="151" />
+
+      <!-- Cargando -->
+      <section class="review__card" id="rv-loading">
+        <p class="review__muted">Cargando…</p>
+      </section>
+
+      <!-- Formulario -->
+      <form class="review__card" id="rv-form" hidden novalidate>
+        <div class="review__who">
+          <img class="review__photo" id="rv-photo" alt="" hidden />
+          <span class="review__initial" id="rv-initial" hidden></span>
+          <div>
+            <p class="review__hello" id="rv-hello"></p>
+            <p class="review__muted" id="rv-detail"></p>
+          </div>
+        </div>
+
+        <fieldset class="review__group">
+          <legend>¿Cómo calificas tu servicio?</legend>
+          <div class="stars" id="rv-stars" role="radiogroup" aria-label="Calificación de 1 a 5 estrellas"></div>
+          <p class="review__label" id="rv-stars-label" aria-live="polite">Toca una estrella</p>
+        </fieldset>
+
+        <fieldset class="review__group">
+          <legend>¿Cómo te sentiste? <small>(opcional)</small></legend>
+          <div class="moods" id="rv-moods" role="radiogroup" aria-label="Cómo te sentiste"></div>
+        </fieldset>
+
+        <div class="review__group">
+          <label class="review__legend" for="rv-comment">Cuéntanos más <small>(opcional)</small></label>
+          <textarea id="rv-comment" maxlength="500" rows="3" placeholder="¿Qué te gustó? ¿Qué podemos mejorar?"></textarea>
+          <p class="review__count"><span id="rv-count">0</span>/500</p>
+        </div>
+
+        <p class="review__error" id="rv-error" role="alert" hidden></p>
+        <button class="btn" id="rv-send" type="submit" disabled><span>Enviar calificación</span><span aria-hidden="true">→</span></button>
+      </form>
+
+      <!-- Resultado (gracias / ya calificada / enlace inválido) -->
+      <section class="review__card review__done" id="rv-done" hidden>
+        <p class="review__big" id="rv-done-icon">🙌</p>
+        <h1 id="rv-done-title">¡Gracias!</h1>
+        <p class="review__muted" id="rv-done-text"></p>
+        <a class="btn review__again" href="../"><span>Reservar otra cita</span><span aria-hidden="true">→</span></a>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../src/js/pages/review.js"></script>
+</body>
+</html>

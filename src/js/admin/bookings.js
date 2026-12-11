@@ -1,10 +1,10 @@
 // Sección "Reservas": citas recibidas desde la app. Toda reserva ocupa su hora; cancelar la libera.
-import { appointments } from "../core/store.js";
+import { appointments, reviews } from "../core/store.js";
 import { esc, money, formatDuration } from "../core/utils.js";
-import { formatTime, formatLongDate, keyToDate, dateKey } from "../core/schedule.js";
+import { formatTime, formatLongDate, keyToDate, dateKey, isPastDateTime } from "../core/schedule.js";
 import { confirmDelete, notify as toast, notifySaved } from "./ui.js";
 import { formatPhone } from "../core/validate.js";
-import { buildConfirmationMessage, whatsappUrl } from "../core/messages.js";
+import { buildConfirmationMessage, buildReviewRequestMessage, whatsappUrl } from "../core/messages.js";
 
 export const STATUS = {
   pending: { label: "Pendiente", color: "#f5b942" },
@@ -13,6 +13,17 @@ export const STATUS = {
 };
 
 let filter = "upcoming"; // "upcoming" | "all"
+
+/** ¿La cita ya empezó? (solo entonces se puede pedir la calificación) */
+const isPast = (a) => isPastDateTime(a.date, a.time);
+
+/** Botón o etiqueta de calificación de una cita. */
+function reviewButton(a) {
+  const r = reviews.all().find((x) => x.appointmentId === a.id);
+  if (r) return `<span class="tag tag--stars" title="${esc(r.comment || "Sin comentario")}">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</span>`;
+  if (a.status === "cancelled" || !isPast(a) || !a.clientPhone || !a.reviewToken) return "";
+  return `<button class="btn-ghost" data-review="${a.id}">⭐ Pedir calificación</button>`;
+}
 
 export const bookingsSection = {
   title: "Reservas",
@@ -40,12 +51,14 @@ export const bookingsSection = {
             <td class="actions">
               ${a.status !== "confirmed" && a.status !== "cancelled" ? `<button class="btn-ghost" data-ok="${a.id}">Confirmar${a.clientPhone ? " y avisar" : ""}</button>` : ""}
               ${a.status === "confirmed" && a.clientPhone ? `<button class="btn-ghost" data-resend="${a.id}">Reenviar WhatsApp</button>` : ""}
-              ${a.status !== "cancelled" ? `<button class="btn-danger" data-cancel="${a.id}">Cancelar</button>` : `<button class="btn-danger" data-del="${a.id}">Eliminar</button>`}
+              ${reviewButton(a)}
+              ${a.status !== "cancelled" && !isPast(a) ? `<button class="btn-danger" data-cancel="${a.id}">Cancelar</button>` : ""}
+              ${a.status === "cancelled" ? `<button class="btn-danger" data-del="${a.id}">Eliminar</button>` : ""}
             </td>
           </tr>`;
         }).join("") || `<tr><td colspan="6" style="color:var(--muted)">${show === "upcoming" ? "No hay próximas reservas." : "Todavía no hay reservas."}</td></tr>`}</tbody>
       </table></div>
-      <p style="color:var(--muted);font-size:.9rem">Cada reserva ocupa su hora apenas se hace (aparece como OCUPADO para ese barbero). Para liberarla, cancela la reserva. "Confirmar y avisar" abre el WhatsApp del cliente con la confirmación lista para enviar.</p>`;
+      <p style="color:var(--muted);font-size:.9rem">Cada reserva ocupa su hora apenas se hace (aparece como OCUPADO para ese barbero). Para liberarla, cancela la reserva. "Confirmar y avisar" abre el WhatsApp del cliente con la confirmación lista para enviar. Cuando la cita ya pasó, "Pedir calificación" le envía un enlace para que califique su visita (en "Todas" ves las pasadas).</p>`;
 
     el.querySelectorAll("[data-filter]").forEach((b) => (b.onclick = () => { filter = b.dataset.filter; refresh(); }));
     // Abre el chat del cliente con la confirmación escrita; el negocio solo pulsa "Enviar"
@@ -63,6 +76,15 @@ export const bookingsSection = {
       notify(appointments.get(b.dataset.ok)); // dentro del clic, para que el navegador no lo bloquee
       refresh();
       notifySaved("Reserva confirmada", a && a.clientPhone ? `${who(a)} · se abrió WhatsApp para avisarle` : who(a));
+    }));
+    // Pedir calificación: abre el WhatsApp del cliente con el enlace único de su cita
+    el.querySelectorAll("[data-review]").forEach((b) => (b.onclick = () => {
+      const a = appointments.get(b.dataset.review);
+      if (!a || !a.reviewToken || !a.clientPhone) return;
+      const link = new URL(`/calificar/?c=${a.reviewToken}`, location.origin).href;
+      const url = whatsappUrl(a.clientPhone, buildReviewRequestMessage(a, link));
+      if (!window.open(url, "_blank", "noopener")) location.href = url;
+      toast("Se abrió WhatsApp", `Pulsa «Enviar» para pedirle la calificación a ${a.clientName}`, { tone: "info" });
     }));
     el.querySelectorAll("[data-resend]").forEach((b) => (b.onclick = () => {
       const a = appointments.get(b.dataset.resend);
