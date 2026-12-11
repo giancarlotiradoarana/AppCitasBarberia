@@ -1,0 +1,12 @@
+# Claves y configuración local: nunca se suben
+.env
+.env.*
+!.env.example
+.vercel
+
+# Dependencias y editor
+node_modules
+.vscode
+
+# Archivos temporales
+.tmp*

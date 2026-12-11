@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f26f1b" />
+  <title>Barbería Wendeadpool</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="src/icon/icon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="src/icon/icon-192.png" />
+  <link rel="apple-touch-icon" href="src/icon/icon-180.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700;1,800&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+  <!-- Los módulos JS se piden todos a la vez, en lugar de uno tras otro según los import -->
+  <link rel="modulepreload" href="src/js/main.js" />
+  <link rel="modulepreload" href="src/js/core/storage.js" />
+  <link rel="modulepreload" href="src/js/core/store.js" />
+  <link rel="modulepreload" href="src/js/core/schedule.js" />
+  <link rel="modulepreload" href="src/js/core/utils.js" />
+  <link rel="modulepreload" href="src/js/core/theme.js" />
+  <link rel="modulepreload" href="src/js/core/validate.js" />
+  <link rel="modulepreload" href="src/js/core/messages.js" />
+  <link rel="modulepreload" href="src/js/pages/splash.js" />
+  <link rel="modulepreload" href="src/js/pages/barbers.js" />
+  <link rel="modulepreload" href="src/js/pages/particles.js" />
+  <link rel="modulepreload" href="src/js/pages/letsgo.js" />
+  <link rel="modulepreload" href="src/js/pages/services.js" />
+  <link rel="modulepreload" href="src/js/pages/datetime.js" />
+  <link rel="modulepreload" href="src/js/pages/confirm.js" />
+  <link rel="stylesheet" href="src/css/base.css" />
+  <link rel="stylesheet" href="src/css/splash.css" />
+  <link rel="stylesheet" href="src/css/barbers.css" />
+  <link rel="stylesheet" href="src/css/letsgo.css" />
+  <link rel="stylesheet" href="src/css/services.css" />
+  <link rel="stylesheet" href="src/css/datetime.css" />
+  <link rel="stylesheet" href="src/css/confirm.css" />
+</head>
+<body>
+  <div class="app">
+    <div class="glow"></div>
+
+    <!-- Pantalla 1: splash -->
+    <main class="view splash is-active" id="view-splash">
+      <div class="brand">
+        <h1 class="logo" id="splash-title">
+          <span class="line line--white"><span class="line__inner">BARBERIA</span></span>
+          <span class="line line--orange"><span class="line__inner" id="splash-name">WENDEADPOOL</span></span>
+        </h1>
+        <div class="bar"></div>
+        <p class="tagline" id="splash-tagline">Barbería · Pueblo Nuevo</p>
+      </div>
+    </main>
+
+    <!-- Pantalla 2: elegir barbero -->
+    <section class="view barbers" id="view-barbers">
+      <canvas class="particles" id="particles" aria-hidden="true"></canvas>
+      <header class="topbar">
+        <span class="topbar__logo">Barber Shop</span>
+        <nav class="topbar__nav">
+          <a class="is-current" href="./">Inicio</a>
+          <a href="admin/">Admin</a>
+        </nav>
+      </header>
+
+      <div id="barbers-content" style="display:contents">
+        <div class="stage" id="stage">
+          <div class="stage__watermark"><span id="watermark"></span></div>
+          <img class="stage__photo" id="barber-photo" alt="" />
+          <div class="stage__placeholder" id="barber-placeholder" hidden></div>
+          <h2 class="stage__name" id="barber-name"></h2>
+          <p class="stage__role" id="barber-role"></p>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel__title">Elige tu barbero</h3>
+          <div class="picker" id="picker"></div>
+          <button class="btn" id="btn-book" type="button"><span>Agendar cita</span><span aria-hidden="true">→</span></button>
+          <div class="help">
+            <svg class="help__icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21l1.65-4.9A8.5 8.5 0 1 1 8 19.4L3 21z" />
+              <path d="M9 8.5c0 3.6 2.9 6.5 6.5 6.5l1.2-1.4-2.1-1.1-.9.7a4 4 0 0 1-1.9-1.9l.7-.9-1.1-2.1L9 8.5z" fill="currentColor" stroke="none" />
+            </svg>
+            <span class="help__sep"></span>
+            <a id="help-link" href="#" target="_blank" rel="noopener">Ayuda por WhatsApp</a>
+          </div>
+        </div>
+      </div>
+
+      <p class="empty" id="barbers-empty" hidden>Aún no hay barberos disponibles.<br />Agrégalos desde el panel de administración.</p>
+    </section>
+
+    <!-- Pantalla 4: elegir servicio -->
+    <section class="view services" id="view-services">
+      <canvas class="particles" id="particles-services" aria-hidden="true"></canvas>
+      <header class="topbar">
+        <div class="topbar__start">
+          <button class="topbar__back" id="services-back" type="button" aria-label="Volver a elegir barbero">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
+          </button>
+          <span class="topbar__logo">Barber Shop</span>
+        </div>
+        <nav class="topbar__nav">
+          <a class="is-current" href="./">Inicio</a>
+        </nav>
+      </header>
+      <div class="steps">
+        <p class="steps__label">PASO 2/4</p>
+        <div class="steps__bars"><span class="is-done"></span><span class="is-done"></span><span></span><span></span></div>
+      </div>
+      <div class="services__scroll">
+        <div class="mybarber" id="mybarber"></div>
+        <h2 class="services__title">Elige tu servicio</h2>
+        <div class="svc-list" id="svc-list" role="radiogroup" aria-label="Servicios"></div>
+        <p class="empty" id="services-empty" hidden>Aún no hay servicios.<br />Agrégalos desde el panel de administración.</p>
+      </div>
+      <div class="services__footer">
+        <button class="btn" id="btn-continue" type="button" disabled>
+          <span>Continuar</span>
+          <span class="btn__end"><span class="btn__price" id="continue-price" hidden></span><span aria-hidden="true">→</span></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Pantalla 5: elegir día y hora -->
+    <section class="view services datetime" id="view-datetime">
+      <canvas class="particles" id="particles-datetime" aria-hidden="true"></canvas>
+      <header class="topbar">
+        <div class="topbar__start">
+          <button class="topbar__back" id="datetime-back" type="button" aria-label="Volver a elegir servicio">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
+          </button>
+          <span class="topbar__logo">Barber Shop</span>
+        </div>
+        <nav class="topbar__nav">
+          <a class="is-current" href="./">Inicio</a>
+        </nav>
+      </header>
+      <div class="steps">
+        <p class="steps__label">PASO 3/4</p>
+        <div class="steps__bars"><span class="is-done"></span><span class="is-done"></span><span class="is-done"></span><span></span></div>
+      </div>
+      <div class="services__scroll">
+        <div class="mybarber" id="dt-summary"></div>
+        <h2 class="services__title">¿Cuándo vienes?</h2>
+        <div class="dt-head">
+          <span class="dt-month" id="dt-month"></span>
+          <span class="dt-open" id="dt-open"></span>
+        </div>
+        <div class="dt-strip">
+          <button class="dt-nav" id="dt-prev" type="button" aria-label="Semana anterior">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          </button>
+          <div class="dt-days" id="dt-days" role="radiogroup" aria-label="Día"></div>
+          <button class="dt-nav" id="dt-next" type="button" aria-label="Semana siguiente">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+          </button>
+        </div>
+        <div id="dt-slots"></div>
+      </div>
+      <div class="services__footer">
+        <p class="dt-toast" id="dt-toast" role="status" hidden></p>
+        <p class="dt-picked" id="dt-picked" aria-live="polite"></p>
+        <button class="btn" id="dt-continue" type="button" disabled><span>Continuar</span><span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <!-- Pantalla 6: revisar y confirmar por WhatsApp -->
+    <section class="view services confirm" id="view-confirm">
+      <canvas class="particles" id="particles-confirm" aria-hidden="true"></canvas>
+      <header class="topbar">
+        <div class="topbar__start">
+          <button class="topbar__back" id="confirm-back" type="button" aria-label="Volver a elegir día y hora">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
+          </button>
+          <span class="topbar__logo">Barber Shop</span>
+        </div>
+        <nav class="topbar__nav">
+          <a class="is-current" href="./">Inicio</a>
+        </nav>
+      </header>
+      <div class="steps">
+        <p class="steps__label">PASO 4/4</p>
+        <div class="steps__bars"><span class="is-done"></span><span class="is-done"></span><span class="is-done"></span><span class="is-done"></span></div>
+      </div>
+      <div class="services__scroll">
+        <h2 class="services__title">Revisa tu cita</h2>
+        <article class="ticket">
+          <div class="ticket__hero">
+            <div class="ticket__who"><small>Tu barbero</small><strong id="cf-barber"></strong></div>
+            <img class="ticket__photo" id="cf-photo" alt="" />
+            <div class="ticket__initial" id="cf-initial" hidden></div>
+            <p class="ticket__time"><span id="cf-time"></span><small id="cf-ampm"></small></p>
+          </div>
+          <dl class="ticket__rows">
+            <div><dt>Día</dt><dd id="cf-day"></dd></div>
+            <div><dt>Servicio</dt><dd id="cf-service"></dd></div>
+            <div><dt>Precio</dt><dd id="cf-price"></dd></div>
+            <div><dt>A nombre de</dt><dd id="cf-client">—</dd></div>
+            <div><dt>WhatsApp</dt><dd id="cf-client-phone">—</dd></div>
+          </dl>
+        </article>
+
+        <div class="clientbox">
+          <h3 class="clientbox__title">Tus datos</h3>
+
+          <div class="namebox" id="cf-namebox">
+            <label class="namebox__label" for="cf-name">¿A nombre de quién reservamos?</label>
+            <div class="namebox__field">
+              <svg class="namebox__icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
+              <input id="cf-name" type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Ej. Andrés Pérez" aria-describedby="cf-name-msg" />
+              <svg class="namebox__ok" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            </div>
+            <p class="namebox__msg" id="cf-name-msg" aria-live="polite"></p>
+          </div>
+
+          <div class="namebox" id="cf-phonebox">
+            <label class="namebox__label" for="cf-phone">Tu WhatsApp</label>
+            <div class="namebox__field">
+              <svg class="namebox__icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65-4.9A8.5 8.5 0 1 1 8 19.4L3 21z" /><path d="M9 8.5c0 3.6 2.9 6.5 6.5 6.5l1.2-1.4-2.1-1.1-.9.7a4 4 0 0 1-1.9-1.9l.7-.9-1.1-2.1L9 8.5z" fill="currentColor" stroke="none" /></svg>
+              <span class="namebox__prefix" aria-hidden="true">🇵🇪 +51</span>
+              <input id="cf-phone" type="tel" inputmode="numeric" maxlength="11" autocomplete="off" enterkeyhint="done" placeholder="987 654 321" aria-describedby="cf-phone-msg" />
+              <svg class="namebox__ok" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            </div>
+            <p class="namebox__msg" id="cf-phone-msg" aria-live="polite"></p>
+          </div>
+        </div>
+        <button class="cf-edit" id="cf-edit" type="button">← Cambiar día u hora</button>
+      </div>
+      <div class="services__footer">
+        <p class="dt-picked" id="cf-note">Si necesitas moverla, escríbenos por WhatsApp.</p>
+        <button class="btn" id="cf-confirm" type="button"><span>Confirmar cita</span><span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <!-- Selector de barbero (hoja inferior, se abre desde "Cambiar") -->
+    <div class="sheet" id="sheet" hidden>
+      <div class="sheet__backdrop" data-close></div>
+      <div class="sheet__panel" role="dialog" aria-modal="true" aria-label="Elegir barbero">
+        <div class="sheet__head">
+          <h3>Elige tu barbero</h3>
+          <button class="sheet__close" type="button" data-close aria-label="Cerrar">✕</button>
+        </div>
+        <div class="sheet__list" id="sheet-list"></div>
+      </div>
+    </div>
+
+    <!-- Pantalla 3: transición "¡Vamos con ...!" -->
+    <section class="view letsgo" id="view-letsgo">
+      <button class="back-btn" id="letsgo-back" type="button" aria-label="Volver a elegir barbero">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
+      </button>
+      <h2 class="letsgo__text" id="letsgo-text" aria-live="polite"></h2>
+    </section>
+  </div>
+
+  <!-- defer: GSAP se descarga en paralelo sin frenar el pintado; la portada se anima con CSS -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script type="module" src="src/js/main.js"></script>
+</body>
+</html>

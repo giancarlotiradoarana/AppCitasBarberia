@@ -1,0 +1,139 @@
+/* Pantalla "¿Cuándo vienes?" — reutiliza el layout de .services */
+
+.dt-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .6rem; }
+.dt-month { font-weight: 800; font-style: italic; text-transform: uppercase; color: var(--primary); font-size: 1.15rem; letter-spacing: .03em; }
+.dt-open { font-size: .85rem; opacity: .75; text-align: right; }
+
+/* Tira de días con flechas para cambiar de semana */
+.dt-strip { display: flex; align-items: stretch; gap: .35rem; margin-bottom: 1.3rem; }
+.dt-days { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: .35rem; }
+.dt-nav {
+  flex-shrink: 0;
+  width: 1.9rem;
+  display: grid; place-items: center;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .28);
+  border: 1px solid rgba(255, 255, 255, .1);
+  color: var(--primary);
+  transition: background .2s, opacity .2s, transform .15s;
+}
+.dt-nav:hover:not(:disabled) { background: rgba(0, 0, 0, .45); }
+.dt-nav:active:not(:disabled) { transform: scale(.92); }
+.dt-nav:disabled { opacity: .25; cursor: not-allowed; }
+.dt-day {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem;
+  padding: .55rem 0;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .28);
+  border: 1px solid rgba(255, 255, 255, .1);
+  transition: background .2s, transform .2s, border-color .2s;
+}
+.dt-day small { font-size: .68rem; font-weight: 600; letter-spacing: .04em; opacity: .8; }
+.dt-day strong { font-size: clamp(1.3rem, 6vw, 1.7rem); font-weight: 800; font-style: italic; line-height: 1; }
+@media (hover: hover) {
+  .dt-day:hover:not(:disabled):not(.is-selected) { background: rgba(0, 0, 0, .4); transform: translateY(-2px); }
+}
+.dt-day.is-selected,
+.dt-day.is-selected:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--btn-text);
+  box-shadow: 0 6px 18px rgba(242, 111, 27, .45);
+}
+.dt-day.is-selected small { opacity: 1; }
+.dt-day:disabled { opacity: .3; cursor: not-allowed; }
+
+/* Turnos y horas */
+.dt-block { margin-bottom: 1.2rem; }
+/* Mismo diseño que los títulos de categoría de servicios */
+.dt-block__title {
+  display: flex; align-items: center; gap: .7rem;
+  padding: .7rem 1rem;
+  margin: 0 0 .8rem;
+  border-radius: 10px;
+  background: var(--primary);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .3);
+  color: var(--btn-text);
+  font-weight: 800; font-style: italic; text-transform: uppercase;
+  font-size: clamp(1.4rem, 6vw, 1.8rem); line-height: 1; letter-spacing: .03em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .25);
+}
+.dt-block + .dt-block { margin-top: 2rem; }
+
+.dt-times { display: grid; grid-template-columns: repeat(3, 1fr); gap: .55rem; }
+.dt-time {
+  padding: .85rem 0;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .28);
+  border: 1px solid rgba(255, 255, 255, .1);
+  font-weight: 800; font-style: italic; font-size: 1.15rem;
+  transition: background .2s, border-color .2s, transform .2s;
+}
+/* Hover solo en dispositivos con mouse: en el móvil el toque deja el "hover" pegado */
+@media (hover: hover) {
+  .dt-time:hover:not([aria-disabled="true"]):not(.is-selected) { background: rgba(0, 0, 0, .42); border-color: rgba(255, 255, 255, .25); }
+}
+.dt-time.is-selected,
+.dt-time.is-selected:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--btn-text);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), 0 8px 22px rgba(242, 111, 27, .45);
+}
+.dt-time { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; min-height: 3.6rem; }
+/* aria-disabled (no disabled) para que al tocarla se pueda explicar por qué no está libre */
+.dt-time[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.dt-time[aria-disabled="true"] .dt-time__hour { text-decoration: line-through; }
+.dt-time.is-past .dt-time__tag { background: rgba(255, 255, 255, .12); color: rgba(255, 255, 255, .8); }
+.dt-time.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* Turno que ya terminó hoy */
+.dt-over {
+  display: flex; align-items: center; gap: .6rem;
+  padding: .85rem 1rem;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .25);
+  border: 1px dashed rgba(255, 255, 255, .18);
+  font-style: italic; font-size: .92rem; opacity: .8;
+}
+.dt-next {
+  display: inline-block; margin-top: .9rem;
+  padding: .6rem 1.1rem; border-radius: 10px;
+  background: var(--primary); color: var(--btn-text);
+  font-weight: 800; font-style: italic;
+}
+
+/* Aviso flotante sobre el botón Continuar */
+.dt-toast {
+  position: absolute; left: 1.4rem; right: 1.4rem; bottom: calc(100% + .3rem);
+  padding: .8rem 1rem;
+  border-radius: 12px;
+  background: #1b2234;
+  border-left: 4px solid var(--primary);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  font-size: .92rem; line-height: 1.35;
+}
+.dt-toast.is-in { animation: toastIn .3s ease-out; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Hora con cita: se ve más clara que una hora pasada y lleva la etiqueta OCUPADO */
+.dt-time.is-taken { opacity: .75; background: rgba(0, 0, 0, .4); border-color: rgba(255, 122, 122, .35); }
+.dt-time.is-taken .dt-time__hour { opacity: .55; font-size: 1rem; }
+.dt-time__tag {
+  padding: .1rem .45rem;
+  border-radius: 6px;
+  background: rgba(255, 122, 122, .18);
+  color: #ff9a9a;
+  font-size: .62rem; font-style: normal; font-weight: 800; letter-spacing: .08em;
+  line-height: 1.4;
+}
+
+.dt-empty { padding: 1.5rem 1rem; text-align: center; font-style: italic; opacity: .8; border-radius: 10px; background: rgba(0, 0, 0, .22); }
+
+.dt-picked { min-height: 1.3em; margin-bottom: .6rem; text-align: center; font-size: .9rem; opacity: .85; }
+.dt-picked::first-letter { text-transform: uppercase; }
+
+@media (min-width: 900px) {
+  .dt-times { grid-template-columns: repeat(4, 1fr); }
+}

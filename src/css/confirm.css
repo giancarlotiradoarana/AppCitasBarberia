@@ -1,0 +1,117 @@
+/* Pantalla "Revisa tu cita" — reutiliza el layout de .services */
+
+.ticket {
+  overflow: hidden;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, .3);
+  border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .35);
+}
+
+/* Parte superior naranja con foto, nombre y hora */
+.ticket__hero {
+  position: relative;
+  height: clamp(13rem, 62vw, 17rem);
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--primary) 0%, var(--grad-mid) 70%, rgba(18, 26, 43, .95) 100%);
+}
+.ticket__who { position: absolute; top: 1rem; left: 1.1rem; z-index: 2; max-width: 60%; }
+.ticket__who small { display: block; font-size: .8rem; opacity: .85; }
+.ticket__who strong {
+  display: block; white-space: nowrap;
+  font-weight: 800; font-style: italic; text-transform: uppercase;
+  font-size: clamp(1.6rem, 8vw, 2.3rem); line-height: 1.05;
+}
+.ticket__photo {
+  position: absolute; right: -4%; bottom: 0; z-index: 1;
+  height: 100%; max-width: 70%;
+  object-fit: contain; object-position: bottom right;
+}
+.ticket__initial {
+  position: absolute; right: 1.2rem; bottom: 1rem; z-index: 1;
+  font-size: 7rem; font-weight: 800; line-height: 1; color: rgba(255, 255, 255, .22);
+}
+.ticket__time {
+  position: absolute; left: 1rem; bottom: .7rem; z-index: 2;
+  display: flex; align-items: baseline; gap: .4rem;
+  font-weight: 800; font-style: italic; line-height: 1;
+  font-size: clamp(3.4rem, 17vw, 4.8rem);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, .4);
+}
+.ticket__time small { font-size: .3em; color: var(--primary); text-shadow: none; }
+
+/* Filas de detalle */
+.ticket__rows { padding: .3rem 1.1rem .5rem; }
+.ticket__rows > div {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .85rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.ticket__rows > div:last-child { border-bottom: 0; }
+.ticket__rows dt { font-size: .9rem; opacity: .65; flex-shrink: 0; }
+.ticket__rows dd { margin: 0; text-align: right; font-weight: 700; }
+.ticket__rows dd::first-letter { text-transform: uppercase; }
+
+/* Datos del cliente: nombre y WhatsApp en una sola tarjeta */
+.clientbox {
+  margin-top: 1.1rem;
+  padding: 1rem 1.1rem .4rem;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, .3);
+  border: 1px solid rgba(255, 255, 255, .1);
+}
+.clientbox__title {
+  display: inline-block;
+  margin-bottom: .9rem;
+  padding: .35rem .8rem;
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--btn-text);
+  font-weight: 800; font-style: italic; text-transform: uppercase; font-size: .95rem; letter-spacing: .04em;
+}
+.namebox + .namebox { margin-top: .4rem; }
+.namebox__prefix {
+  flex-shrink: 0;
+  padding-right: .6rem;
+  border-right: 1px solid rgba(255, 255, 255, .2);
+  font-weight: 700; font-size: 1.05rem; opacity: .9;
+}
+.namebox__field input[type="tel"] { letter-spacing: .04em; }
+.namebox__label {
+  display: block; margin-bottom: .5rem;
+  font-weight: 700; font-size: .95rem; opacity: .9;
+}
+.namebox__field {
+  display: flex; align-items: center; gap: .7rem;
+  height: 3.5rem;
+  padding: 0 1rem;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, .15);
+  background: rgba(0, 0, 0, .35);
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.namebox__field:focus-within { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(242, 111, 27, .25); background: rgba(0, 0, 0, .45); }
+.namebox__icon { flex-shrink: 0; color: var(--primary); }
+.namebox__field input {
+  flex: 1; min-width: 0; height: 100%;
+  border: 0; outline: 0; background: transparent;
+  color: var(--text);
+  font: inherit; font-weight: 700; font-size: 1.15rem; /* 16px o más: evita el zoom automático en iPhone */
+}
+.namebox__field input::placeholder { color: rgba(255, 255, 255, .35); font-weight: 400; font-style: italic; }
+.namebox__ok { flex-shrink: 0; color: #25d366; opacity: 0; transform: scale(.5); transition: opacity .2s, transform .25s; }
+.namebox__msg { min-height: 1.2em; margin-top: .5rem; font-size: .85rem; opacity: .7; }
+
+.namebox.is-valid .namebox__field { border-color: rgba(37, 211, 102, .7); }
+.namebox.is-valid .namebox__ok { opacity: 1; transform: scale(1); }
+.namebox.is-valid .namebox__msg { color: #25d366; opacity: 1; }
+.namebox.is-error .namebox__field { border-color: #ff7a7a; box-shadow: 0 0 0 4px rgba(255, 122, 122, .18); }
+.namebox.is-error .namebox__icon { color: #ff7a7a; }
+.namebox.is-error .namebox__msg { color: #ff9a9a; opacity: 1; }
+.namebox.shake .namebox__field { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+.cf-edit { display: block; margin: 1rem auto 0; padding: .5rem; font-style: italic; font-size: .9rem; opacity: .8; }
+.cf-edit:hover { opacity: 1; text-decoration: underline; }
+
+.confirm .btn.is-done { background: #25d366; }
