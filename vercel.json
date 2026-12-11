@@ -1,7 +1,11 @@
 {
   "headers": [
     {
-      "source": "/src/(.*)",
+      "source": "/src/(css|js)/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    },
+    {
+      "source": "/src/icon/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }]
     },
     {

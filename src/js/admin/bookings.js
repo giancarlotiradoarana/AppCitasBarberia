@@ -38,7 +38,7 @@ export const bookingsSection = {
         <button class="${show === "upcoming" ? "btn-a" : "btn-ghost"}" data-filter="upcoming">Próximas</button>
         <button class="${show === "all" ? "btn-a" : "btn-ghost"}" data-filter="all">Todas</button>
       </div>
-      <div class="panel-box" style="overflow-x:auto"><table>
+      <div class="panel-box" style="overflow-x:auto"><table class="tbl-bookings">
         <thead><tr><th>Día y hora</th><th>Cliente</th><th>Barbero</th><th>Servicio</th><th>Estado</th><th></th></tr></thead>
         <tbody>${list.map((a) => {
           const st = STATUS[a.status] || STATUS.pending;

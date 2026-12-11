@@ -414,6 +414,12 @@ td.actions .btn-danger:hover { background: rgba(229, 57, 53, .06); text-decorati
 .shell, .main { min-width: 0; max-width: 100%; }
 .panel-box, .dash-panel { overflow-x: auto; }
 .panel-box > table, .dash-table > table { min-width: 560px; }
+/* Reservas: fecha, cliente y teléfono en una sola línea cada uno (con scroll lateral si no caben) */
+.panel-box > table.tbl-bookings { min-width: 900px; }
+.tbl-bookings td:nth-child(-n+4), .tbl-bookings th { white-space: nowrap; }
+.tbl-bookings td:nth-child(1) { min-width: 11rem; }
+.tbl-bookings td:nth-child(2) { min-width: 9.5rem; }
+.tbl-bookings td { padding: .9rem .8rem; }
 .topbar-admin__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preview, .checklist, img, video { max-width: 100%; }
 
@@ -425,6 +431,16 @@ td.actions .btn-danger:hover { background: rgba(229, 57, 53, .06); text-decorati
     box-shadow: 0 0 30px rgba(0, 0, 0, .2);
   }
   .menu-open .sidebar { transform: none; }
+  /* Menú con barra de desplazamiento visible; 100dvh evita que la barra del navegador tape las últimas opciones */
+  .sidebar {
+    height: 100vh; height: 100dvh;
+    overflow-y: scroll; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin; scrollbar-color: var(--primary) var(--panel-2);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  .sidebar::-webkit-scrollbar { width: 8px; }
+  .sidebar::-webkit-scrollbar-track { background: var(--panel-2); }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 99px; border: 2px solid var(--panel-2); }
   .menu-open .sidebar__scrim { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(20, 28, 45, .4); }
   .topbar-admin { padding: 0 1rem; }
   .topbar-admin__sound span { display: none; } /* en el móvil, solo el ícono */
