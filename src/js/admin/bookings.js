@@ -2,7 +2,7 @@
 import { appointments } from "../core/store.js";
 import { esc, money, formatDuration } from "../core/utils.js";
 import { formatTime, formatLongDate, keyToDate, dateKey } from "../core/schedule.js";
-import { confirmDelete } from "./ui.js";
+import { confirmDelete, notify as toast, notifySaved } from "./ui.js";
 import { formatPhone } from "../core/validate.js";
 import { buildConfirmationMessage, whatsappUrl } from "../core/messages.js";
 
@@ -55,17 +55,35 @@ export const bookingsSection = {
       if (!window.open(url, "_blank", "noopener")) location.href = url;
     };
 
+    const who = (a) => (a ? `${a.clientName} · ${formatTime(a.time, true)}` : "");
+
     el.querySelectorAll("[data-ok]").forEach((b) => (b.onclick = () => {
+      const a = appointments.get(b.dataset.ok);
       appointments.update(b.dataset.ok, { status: "confirmed" });
       notify(appointments.get(b.dataset.ok)); // dentro del clic, para que el navegador no lo bloquee
       refresh();
+      notifySaved("Reserva confirmada", a && a.clientPhone ? `${who(a)} · se abrió WhatsApp para avisarle` : who(a));
     }));
-    el.querySelectorAll("[data-resend]").forEach((b) => (b.onclick = () => notify(appointments.get(b.dataset.resend))));
+    el.querySelectorAll("[data-resend]").forEach((b) => (b.onclick = () => {
+      const a = appointments.get(b.dataset.resend);
+      notify(a);
+      toast("WhatsApp abierto", `Confirmación lista para enviar a ${a?.clientName || "el cliente"}`, { tone: "info" });
+    }));
     el.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = () => {
-      if (confirm("¿Cancelar esta reserva? La hora quedará libre.")) { appointments.update(b.dataset.cancel, { status: "cancelled" }); refresh(); }
+      const a = appointments.get(b.dataset.cancel);
+      if (confirm("¿Cancelar esta reserva? La hora quedará libre.")) {
+        appointments.update(b.dataset.cancel, { status: "cancelled" });
+        refresh();
+        notifySaved("Reserva cancelada", `${who(a)} · la hora quedó libre`);
+      }
     }));
     el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => {
-      if (confirmDelete("esta reserva")) { appointments.remove(b.dataset.del); refresh(); }
+      const a = appointments.get(b.dataset.del);
+      if (confirmDelete("esta reserva")) {
+        appointments.remove(b.dataset.del);
+        refresh();
+        notifySaved("Reserva eliminada", who(a));
+      }
     }));
   },
 };

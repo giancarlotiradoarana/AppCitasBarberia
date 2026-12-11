@@ -2,7 +2,7 @@ import { settings, appointments, employees, getBarbers, services } from "../core
 import { applyTheme } from "../core/theme.js";
 import { esc } from "../core/utils.js";
 import { dateKey } from "../core/schedule.js";
-import { $ } from "./ui.js";
+import { $, notify } from "./ui.js";
 import { staff, rolesSection, appearance, business } from "./sections.js";
 import { dashboard } from "./dashboard.js";
 import { servicesSection } from "./catalog.js";
@@ -169,8 +169,7 @@ function renderApp(current = "dashboard") {
         </header>
         <main class="main" id="content"></main>
       </div>
-      <div class="toasts" id="toasts" aria-live="polite"></div>
-    </div>`;
+    </div>`; // los avisos se crean en <body> (ver ui.js → notify)
 
   const closeMenu = () => document.body.classList.remove("menu-open");
 
@@ -218,7 +217,7 @@ function renderApp(current = "dashboard") {
     if (alerts.isEnabled()) {
       alerts.disable();
       renderSound();
-      return toast({ title: "Alertas desactivadas", body: "Ya no sonará el aviso de reservas nuevas." });
+      return toast({ title: "Alertas desactivadas", body: "Ya no sonará el aviso de reservas nuevas.", tone: "success" });
     }
     const r = await alerts.enable(); // el clic desbloquea el audio y suena una vez de prueba
     renderSound();
@@ -226,7 +225,7 @@ function renderApp(current = "dashboard") {
     if (!r.played) notes.push("El navegador bloqueó el sonido: revisa que la pestaña no esté silenciada.");
     if (r.permission === "denied") notes.push("Las notificaciones están bloqueadas para este sitio; actívalas desde el candado de la barra de direcciones.");
     if (r.permission === "unsupported") notes.push("Este navegador no muestra notificaciones del sistema; solo sonará el audio.");
-    toast({ title: "Alertas activadas", body: notes.join(" ") || "Sonará este aviso y verás una notificación con cada reserva nueva." });
+    toast({ title: "Alertas activadas", body: notes.join(" ") || "Sonará este aviso y verás una notificación con cada reserva nueva.", tone: notes.length ? "error" : "success" });
   };
   renderSound();
 
@@ -262,7 +261,7 @@ function renderApp(current = "dashboard") {
   }
   offDataChange();
   offDataChange = onDataChange((ev) => {
-    if (ev.type === "error") toast({ title: "No se pudo guardar", body: ev.message });
+    if (ev.type === "error") toast({ title: "No se pudo guardar", body: ev.message, tone: "error" });
   });
 
   show(location.hash === "#bookings" ? "bookings" : current);
@@ -271,23 +270,9 @@ function renderApp(current = "dashboard") {
 let pollTimer = null;
 let offDataChange = () => {};
 
-/** Aviso flotante abajo a la derecha. Se cierra solo a los 8 segundos. */
-function toast({ title, body, action, onAction }) {
-  const box = $("#toasts");
-  if (!box) return;
-  const el = document.createElement("div");
-  el.className = "toast";
-  el.innerHTML = `<div><strong></strong><p></p></div>${action ? '<button type="button" class="toast__act"></button>' : ""}<button type="button" class="toast__x" aria-label="Cerrar">×</button>`;
-  el.querySelector("strong").textContent = title;
-  el.querySelector("p").textContent = body;
-  if (action) {
-    const b = el.querySelector(".toast__act");
-    b.textContent = action;
-    b.onclick = () => { onAction(); el.remove(); };
-  }
-  el.querySelector(".toast__x").onclick = () => el.remove();
-  box.appendChild(el);
-  setTimeout(() => el.remove(), 8000);
+/** Aviso flotante (usa el mismo diseño que el resto de secciones). */
+function toast({ title, body, action, onAction, tone = "info" }) {
+  return notify(title, body, { tone, action, onAction });
 }
 
 applyTheme();

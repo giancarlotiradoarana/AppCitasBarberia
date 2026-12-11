@@ -138,20 +138,35 @@ body.admin-body {
 .topbar-admin__sound:hover { background: rgba(255, 255, 255, .15); }
 .topbar-admin__sound.is-on { background: #fff; color: var(--primary); border-color: #fff; font-weight: 600; }
 
-/* Avisos flotantes de reservas nuevas */
+/* Avisos flotantes (guardados, errores y reservas nuevas) */
 .toasts { position: fixed; right: 1.2rem; bottom: 1.2rem; z-index: 60; display: flex; flex-direction: column; gap: .6rem; max-width: min(380px, calc(100vw - 2.4rem)); }
 .toast {
-  display: flex; align-items: flex-start; gap: .8rem;
+  display: flex; align-items: flex-start; gap: .75rem;
   padding: .9rem 1rem; border-radius: 8px;
   background: var(--panel); box-shadow: 0 12px 32px rgba(20, 30, 60, .2);
   border-left: 4px solid var(--primary);
   animation: toastUp .3s ease-out;
+  transition: opacity .2s, transform .2s;
 }
+.toast.is-out { opacity: 0; transform: translateY(8px); }
 .toast > div { flex: 1; min-width: 0; }
 .toast strong { display: block; font-size: .92rem; }
-.toast p { margin-top: .15rem; font-size: .84rem; color: #5b6478; }
-.toast__act { padding: .35rem .8rem; border-radius: 6px; background: var(--primary); color: #fff; font-weight: 600; font-size: .82rem; }
+.toast p { margin-top: .15rem; font-size: .84rem; color: #5b6478; overflow-wrap: anywhere; }
+.toast__icon {
+  flex-shrink: 0; width: 1.5rem; height: 1.5rem; margin-top: .05rem;
+  display: grid; place-items: center; border-radius: 50%;
+  color: #fff; font-size: .8rem; font-weight: 800; font-style: normal;
+}
+.toast__act { padding: .35rem .8rem; border-radius: 6px; background: var(--primary); color: #fff; font-weight: 600; font-size: .82rem; flex-shrink: 0; }
 .toast__x { font-size: 1.2rem; line-height: 1; color: var(--muted); padding: 0 .2rem; }
+.toast--success { border-left-color: var(--k-green); }
+.toast--success .toast__icon { background: var(--k-green); }
+.toast--error { border-left-color: #e53935; }
+.toast--error .toast__icon { background: #e53935; }
+.toast--info .toast__icon { background: var(--primary); }
+.toast--loading { border-left-color: var(--muted); }
+.toast--loading .toast__icon { border: 2px solid var(--border); border-top-color: var(--primary); animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 @keyframes toastUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
 .main { padding: 1.6rem; flex: 1; }

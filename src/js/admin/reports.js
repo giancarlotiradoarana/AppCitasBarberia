@@ -6,7 +6,7 @@ import { formatTime, formatLongDate, keyToDate, dateKey } from "../core/schedule
 import { formatPhone } from "../core/validate.js";
 import { STATUS } from "./bookings.js";
 import { icon } from "./icons.js";
-import { $ } from "./ui.js";
+import { $, notify } from "./ui.js";
 
 const LIBS = {
   jspdf: "https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js",
@@ -315,7 +315,11 @@ export const reportsSection = {
       const f = $("#r-from", el).value, t = $("#r-to", el).value;
       const err = $("#r-err", el);
       if (!f || !t) return;
-      if (f > t) { err.textContent = "La fecha \"Desde\" debe ser anterior a \"Hasta\"."; err.hidden = false; return; }
+      if (f > t) {
+        err.textContent = "La fecha \"Desde\" debe ser anterior a \"Hasta\".";
+        err.hidden = false;
+        return notify("Revisa las fechas", "«Desde» debe ser anterior a «Hasta».", { tone: "error" });
+      }
       Object.assign(state, { preset: "custom", from: f, to: t });
       refresh();
     };
@@ -325,22 +329,26 @@ export const reportsSection = {
     $("#r-status", el).onchange = (e) => { state.status = e.target.value; refresh(); };
 
     // Descargas
-    const run = async (btn, fn) => {
+    const run = async (btn, fn, kind) => {
       const original = btn.innerHTML;
       btn.disabled = true;
       btn.textContent = "Generando…";
       $("#r-err", el).hidden = true;
+      const t = notify(`Generando ${kind}…`, `${rows.length} cita${rows.length === 1 ? "" : "s"}`, { tone: "loading" });
       try {
         await fn({ rows, sum, from: state.from, to: state.to, title });
+        t.set(`${kind} descargado`, `reporte-citas_${state.from === state.to ? state.from : `${state.from}_a_${state.to}`}`, { tone: "success" });
       } catch (e) {
-        $("#r-err", el).textContent = e.message || "No se pudo generar el reporte.";
+        const msg = e.message || "No se pudo generar el reporte.";
+        $("#r-err", el).textContent = msg;
         $("#r-err", el).hidden = false;
+        t.set(`No se pudo generar el ${kind}`, msg, { tone: "error" });
       } finally {
         btn.disabled = false;
         btn.innerHTML = original;
       }
     };
-    $("#r-pdf", el).onclick = (e) => run(e.currentTarget, exportPdf);
-    $("#r-xls", el).onclick = (e) => run(e.currentTarget, exportExcel);
+    $("#r-pdf", el).onclick = (e) => run(e.currentTarget, exportPdf, "PDF");
+    $("#r-xls", el).onclick = (e) => run(e.currentTarget, exportExcel, "Excel");
   },
 };

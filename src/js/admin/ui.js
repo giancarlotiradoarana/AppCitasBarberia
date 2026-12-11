@@ -1,5 +1,6 @@
 // Utilidades de UI compartidas por las secciones del admin.
 import { esc } from "../core/utils.js";
+import { flush, isRemote, onChange } from "../core/storage.js";
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -76,3 +77,86 @@ function fieldHtml(f) {
 }
 
 export const confirmDelete = (what) => confirm(`¿Eliminar ${what}? Esta acción no se puede deshacer.`);
+
+/* ---------------------------------------------------------------------
+ * Avisos del admin
+ *
+ *   notify("Servicio agregado", "Corte clásico")        -> aviso verde
+ *   notify("No se pudo guardar", msg, { tone: "error" }) -> aviso rojo
+ *   notifySaved("Servicio agregado", "Corte clásico")   -> espera a que la base de datos
+ *        confirme el guardado: muestra "Guardando…" y luego el aviso verde o, si falla, el rojo.
+ * --------------------------------------------------------------------- */
+const TONES = {
+  success: { icon: "✓", ms: 3500 },
+  error: { icon: "!", ms: 8000 },
+  info: { icon: "i", ms: 4500 },
+  loading: { icon: "", ms: 0 }, // se cierra al terminar el guardado
+};
+
+function container() {
+  let box = document.getElementById("toasts");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "toasts";
+    box.className = "toasts";
+    box.setAttribute("aria-live", "polite");
+    document.body.appendChild(box);
+  }
+  return box;
+}
+
+/** Muestra un aviso flotante. Devuelve funciones para cambiarlo o cerrarlo. */
+export function notify(title, body = "", { tone = "success", action, onAction } = {}) {
+  const el = document.createElement("div");
+  el.setAttribute("role", tone === "error" ? "alert" : "status");
+  el.innerHTML = `<span class="toast__icon"></span><div><strong></strong><p></p></div><button type="button" class="toast__x" aria-label="Cerrar">×</button>`;
+  let timer = null;
+  const close = () => {
+    clearTimeout(timer);
+    el.classList.add("is-out");
+    setTimeout(() => el.remove(), 200);
+  };
+  const set = (t, b = "", opts = {}) => {
+    const cfg = TONES[opts.tone || tone] || TONES.success;
+    el.className = `toast toast--${opts.tone || tone}`;
+    el.querySelector(".toast__icon").textContent = cfg.icon;
+    el.querySelector("strong").textContent = t;
+    const p = el.querySelector("p");
+    p.textContent = b;
+    p.hidden = !b;
+    el.querySelector(".toast__act")?.remove();
+    if (opts.action) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "toast__act";
+      btn.textContent = opts.action;
+      btn.onclick = () => { opts.onAction(); close(); };
+      el.querySelector(".toast__x").before(btn);
+    }
+    clearTimeout(timer);
+    if (cfg.ms) timer = setTimeout(close, cfg.ms);
+  };
+  el.querySelector(".toast__x").onclick = close;
+  set(title, body, { tone, action, onAction });
+  container().appendChild(el);
+  return { set, close };
+}
+
+/** Espera a que el servidor confirme lo guardado y avisa del resultado. */
+export async function notifySaved(title, body = "") {
+  if (!isRemote()) return notify(title, body); // sin servidor se guarda en el navegador al instante
+  const t = notify("Guardando…", body, { tone: "loading" });
+  let failed = null;
+  const off = onChange((ev) => { if (ev.type === "error") failed = ev.message; });
+  try {
+    await flush();
+  } finally {
+    off();
+  }
+  if (failed) t.set("No se pudo guardar", failed, { tone: "error" });
+  else t.set(title, body, { tone: "success" });
+  return !failed;
+}
+
+/** Reemplazo de alert() para avisos de validación (no se puede eliminar, falta algo, etc.). */
+export const warn = (title, body = "") => notify(title, body, { tone: "error" });

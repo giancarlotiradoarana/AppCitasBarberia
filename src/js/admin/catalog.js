@@ -1,7 +1,7 @@
 // Sección "Servicios y precios": categorías + servicios.
 import { services, categories, employees, settings } from "../core/store.js";
 import { esc, money, formatDuration, readImage } from "../core/utils.js";
-import { openForm, confirmDelete, $ } from "./ui.js";
+import { openForm, confirmDelete, $, notifySaved, warn } from "./ui.js";
 import { uploadImage } from "../core/storage.js";
 
 export const servicesSection = {
@@ -43,7 +43,7 @@ export const servicesSection = {
       <p style="color:var(--muted);font-size:.9rem">Para elegir qué servicios ofrece cada barbero, ve a Empleados → Editar.</p>`;
 
     const serviceForm = (s = {}) => {
-      if (!cats.length) return alert("Primero crea una categoría.");
+      if (!cats.length) return warn("Primero crea una categoría", "Pulsa «+ Nueva categoría» (por ejemplo, Cortes).");
       openForm({
         title: s.id ? "Editar servicio" : "Nuevo servicio",
         fields: [
@@ -67,6 +67,10 @@ export const servicesSection = {
             employees.all().forEach((e) => employees.update(e.id, { serviceIds: [...(e.serviceIds || []), created.id] }));
           }
           refresh();
+          notifySaved(
+            s.id ? "Servicio actualizado" : "Servicio agregado",
+            s.id ? `${data.name} · ${money(data.price, data.priceMax)}` : `${data.name} · lo ofrecen todos los barberos`
+          );
         },
       });
     };
@@ -84,6 +88,7 @@ export const servicesSection = {
           if (v.image) data.image = await uploadImage(await readImage(v.image, 900), "categorias");
           if (c.id) categories.update(c.id, data); else categories.add({ image: "", ...data });
           refresh();
+          notifySaved(c.id ? "Categoría actualizada" : "Categoría agregada", data.name);
         },
       });
 
@@ -91,17 +96,32 @@ export const servicesSection = {
     $("#add-cat", el).onclick = () => categoryForm();
     el.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => serviceForm(services.get(b.dataset.edit))));
     el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => {
+      const name = services.get(b.dataset.del)?.name || "";
       if (!confirmDelete("este servicio")) return;
       services.remove(b.dataset.del);
       employees.all().forEach((e) => employees.update(e.id, { serviceIds: (e.serviceIds || []).filter((id) => id !== b.dataset.del) }));
       refresh();
+      notifySaved("Servicio eliminado", name);
     }));
     el.querySelectorAll("[data-cat-edit]").forEach((b) => (b.onclick = () => categoryForm(categories.get(b.dataset.catEdit))));
     el.querySelectorAll("[data-cat-del]").forEach((b) => (b.onclick = () => {
-      if (svcs.some((s) => s.categoryId === b.dataset.catDel)) return alert("Esta categoría tiene servicios. Elimínalos o muévelos antes.");
-      if (confirmDelete("esta categoría")) { categories.remove(b.dataset.catDel); refresh(); }
+      if (svcs.some((s) => s.categoryId === b.dataset.catDel)) {
+        return warn("No se puede eliminar esta categoría", "Tiene servicios. Elimínalos o muévelos a otra categoría antes.");
+      }
+      const name = categories.get(b.dataset.catDel)?.name || "";
+      if (confirmDelete("esta categoría")) {
+        categories.remove(b.dataset.catDel);
+        refresh();
+        notifySaved("Categoría eliminada", name);
+      }
     }));
-    el.querySelectorAll("[data-cat-up]").forEach((b) => (b.onclick = () => { categories.move(b.dataset.catUp, -1); refresh(); }));
-    el.querySelectorAll("[data-cat-down]").forEach((b) => (b.onclick = () => { categories.move(b.dataset.catDown, 1); refresh(); }));
+    const move = (id, dir) => {
+      const name = categories.get(id)?.name || "";
+      categories.move(id, dir);
+      refresh();
+      notifySaved("Orden actualizado", `${name} ${dir < 0 ? "subió" : "bajó"} un lugar`);
+    };
+    el.querySelectorAll("[data-cat-up]").forEach((b) => (b.onclick = () => move(b.dataset.catUp, -1)));
+    el.querySelectorAll("[data-cat-down]").forEach((b) => (b.onclick = () => move(b.dataset.catDown, 1)));
   },
 };

@@ -2,7 +2,7 @@
 import { settings } from "../core/store.js";
 import { esc } from "../core/utils.js";
 import { toMin } from "../core/schedule.js";
-import { $ } from "./ui.js";
+import { $, notifySaved, warn } from "./ui.js";
 
 const DAYS = [
   [1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"],
@@ -65,12 +65,14 @@ export const scheduleSection = {
       blocks.sort((a, b) => toMin(a.start) - toMin(b.start));
       const daysAhead = Math.min(30, Math.max(1, Number(f.daysAhead.value) || 7));
       settings.update({ schedule: { days, blocks, interval: Number(f.interval.value), daysAhead } });
-      alert("Horario guardado.");
       refresh();
+      const span = `${blocks[0].start} a ${blocks[blocks.length - 1].end}`;
+      notifySaved("Horario guardado", `${days.length === 7 ? "Todos los días" : `${days.length} días a la semana`} · ${span}`);
 
       function showErr(msg) {
         err.textContent = msg;
         err.hidden = false;
+        warn("Revisa el horario", msg);
       }
     };
   },
