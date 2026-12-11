@@ -24,25 +24,76 @@ export function findNewBookings(knownIds, list) {
   return list.filter((a) => !knownIds.has(a.id) && a.status === "pending");
 }
 
-function sound() {
-  if (!audio) {
-    audio = new Audio(SOUND_URL);
-    audio.preload = "auto";
+// Audio con Web Audio: una vez desbloqueado por un toque, suena al instante y sin depender de la pestaña activa.
+let ctx = null;
+let rawSound = null; // bytes del mp3, descargados de antemano para que no haya demora
+let decoded = null;
+let pendingSound = false; // llegó una reserva con el audio bloqueado: suena en el próximo toque
+
+function getCtx() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) ctx = new AC();
   }
-  return audio;
+  return ctx;
+}
+
+function preloadSound() {
+  if (rawSound) return;
+  rawSound = fetch(SOUND_URL).then((r) => r.arrayBuffer()).catch(() => null);
+}
+
+async function playWithContext() {
+  const c = getCtx();
+  if (!c) return false;
+  if (c.state !== "running") {
+    // Si el navegador no lo permite, resume() queda sin resolver: no se espera más de medio segundo
+    await Promise.race([c.resume().catch(() => {}), new Promise((r) => setTimeout(r, 500))]);
+  }
+  if (c.state !== "running") return false;
+  preloadSound();
+  if (!decoded) {
+    const bytes = await rawSound;
+    if (!bytes) return false;
+    decoded = await c.decodeAudioData(bytes.slice(0));
+  }
+  const src = c.createBufferSource();
+  src.buffer = decoded;
+  src.connect(c.destination);
+  src.start(0);
+  return true;
 }
 
 /** Reproduce el audio de alerta. Devuelve false si el navegador lo bloqueó. */
 export async function playSound() {
-  const a = sound();
-  a.currentTime = 0;
-  a.muted = false;
   try {
-    await a.play();
+    if (await playWithContext()) return true;
+  } catch {
+    /* se intenta con la etiqueta de audio */
+  }
+  try {
+    if (!audio) audio = new Audio(SOUND_URL);
+    audio.currentTime = 0;
+    audio.muted = false;
+    await audio.play();
     return true;
   } catch {
     return false;
   }
+}
+
+/** Primer toque o tecla: desbloquea el audio y, si había una reserva esperando, la hace sonar. */
+function unlockAudio() {
+  const c = getCtx();
+  if (!c) return;
+  c.resume().then(() => {
+    if (c.state !== "running") return;
+    ["pointerdown", "keydown", "touchstart"].forEach((t) => document.removeEventListener(t, unlockAudio, true));
+    if (pendingSound && isEnabled()) {
+      pendingSound = false;
+      playSound();
+    }
+  }).catch(() => {});
 }
 
 async function swRegistration() {
@@ -95,7 +146,7 @@ export function checkNow() {
   list.forEach((a) => known.add(a.id));
   if (!fresh.length) return [];
   if (isEnabled()) {
-    playSound();
+    playSound().then((ok) => { if (!ok) pendingSound = true; });
     fresh.forEach(showSystemNotification);
   }
   handlers.onNew(fresh);
@@ -114,15 +165,9 @@ export function startWatching({ onNew, onOpen }) {
   });
 
   // Los navegadores bloquean el sonido hasta que el usuario toca la página: se desbloquea con el primer toque
-  document.addEventListener(
-    "pointerdown",
-    () => {
-      const a = sound();
-      a.muted = true;
-      a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; });
-    },
-    { once: true }
-  );
+  // y se sigue intentando en cada toque hasta que el navegador lo permita
+  preloadSound();
+  ["pointerdown", "keydown", "touchstart"].forEach((t) => document.addEventListener(t, unlockAudio, true));
 
   // Al tocar la notificación, el service worker pide abrir Reservas
   if (navigator.serviceWorker) {
