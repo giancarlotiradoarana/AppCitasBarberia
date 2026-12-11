@@ -61,12 +61,21 @@ function renderRating(b) {
 }
 
 /** El nombre vertical va encima del cargo: si hay calificación, se sube para no tocarlos. */
-function placeName() {
+function placeName(tries = 60) {
   const name = $("barber-name");
   const role = document.querySelector(".stage__role");
-  if (!name || !role || !role.offsetHeight) return;
-  name.style.bottom = `${role.offsetTop > 0 ? role.offsetHeight + 24 : 52}px`;
+  if (!name || !role) return;
+  if (!role.offsetHeight) {
+    // La pantalla aún está oculta (pasa en PC al cargar): se reintenta cuando aparezca
+    if (tries > 0) requestAnimationFrame(() => placeName(tries - 1));
+    return;
+  }
+  name.style.bottom = `${role.offsetHeight + 28}px`;
+  fitVerticalName();
 }
+
+// Al terminar de cargar las fuentes cambia el alto del cargo: se recoloca el nombre
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeName());
 
 function renderBarber(animate = true) {
   const b = barbers[index];
