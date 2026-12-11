@@ -55,7 +55,7 @@ También tiene **alertas de reservas nuevas**: suena `src/audio/audio.mp3` y apa
 │   ├── js/
 │   │   ├── main.js         Navegación entre pantallas de la reserva
 │   │   ├── core/           Datos, horarios, validaciones y mensajes (sin interfaz)
-│   │   ├── pages/          Una archivo por pantalla de la reserva
+│   │   ├── pages/          Un archivo por pantalla de la reserva
 │   │   └── admin/          Secciones del panel
 │   ├── audio/audio.mp3     Sonido de las alertas
 │   └── icon/               Ícono de la pestaña y de la app
