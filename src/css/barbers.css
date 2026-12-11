@@ -157,5 +157,5 @@
   /* Solo en PC: el cargo y la calificación bajan para separarse del nombre vertical (que no se mueve) */
   .stage__role { bottom: -.6rem; }
   /* Solo en PC: el nombre baja un poco para separarse del logo */
-  .stage__name { translate: 0 2.4rem; }
+  .stage__name { translate: 0 2.2rem; font-size: clamp(2rem, min(15vw, 10.5vh), 6rem); }
 }
