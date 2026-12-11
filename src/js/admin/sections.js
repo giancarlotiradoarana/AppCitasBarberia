@@ -2,6 +2,7 @@ import { employees, roles, services, categories, settings } from "../core/store.
 import { applyTheme, THEME_FIELDS } from "../core/theme.js";
 import { esc, money, readImage } from "../core/utils.js";
 import { openForm, confirmDelete, $ } from "./ui.js";
+import { uploadImage } from "../core/storage.js";
 
 /* ---------- Empleados ---------- */
 export const staff = {
@@ -43,7 +44,7 @@ export const staff = {
         ],
         async onSubmit(v) {
           const data = { name: v.name, title: v.title, roleId: v.roleId, active: v.active, serviceIds: v.serviceIds };
-          if (v.photo) data.photo = await readImage(v.photo);
+          if (v.photo) data.photo = await uploadImage(await readImage(v.photo), "barberos");
           if (emp.id) employees.update(emp.id, data);
           else employees.add({ photo: "", ...data });
           refresh();

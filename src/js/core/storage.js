@@ -174,32 +174,200 @@ function migrate(data, base) {
   return data;
 }
 
+/* =====================================================================
+ * Datos en Supabase (a través de las funciones de Vercel en /api)
+ *
+ * El resto de la app usa load()/save() de forma síncrona, igual que con localStorage.
+ * Para no cambiar las pantallas:
+ *   • init() descarga los datos una vez al abrir la página y los deja en memoria (cache).
+ *   • load() lee de esa memoria al instante.
+ *   • save() actualiza la memoria y envía al servidor solo lo que cambió, en segundo plano.
+ * Si no hay servidor (por ejemplo, abriendo con «npx serve»), se usa localStorage como antes.
+ * ===================================================================== */
+
+let cache = null;        // datos actuales en memoria
+let remote = false;      // true cuando los datos vienen de Supabase
+let mode = "public";     // "public" (web de reservas) o "admin"
+let token = null;        // sesión del admin (para /api/admin)
+const listeners = new Set();
+
+export const isRemote = () => remote;
+
+/** Avisa cuando llegan datos nuevos del servidor o falla un guardado. */
+export function onChange(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+const emit = (event) => listeners.forEach((fn) => fn(event));
+
+/** Completa los datos del servidor con los valores por defecto que falten. */
+function withDefaults(data) {
+  const base = clone(DEFAULTS);
+  const s = data.settings || {};
+  return {
+    ...base,
+    ...data,
+    appointments: data.appointments || [],
+    settings: {
+      ...base.settings,
+      ...s,
+      theme: { ...base.settings.theme, ...(s.theme || {}) },
+      schedule: { ...base.settings.schedule, ...(s.schedule || {}) },
+    },
+  };
+}
+
+/** Rango de días que la web necesita para saber qué horas están ocupadas. */
+function busyRange() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const key = (x) => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
+  const to = new Date(d);
+  to.setDate(to.getDate() + 60);
+  return `from=${key(d)}&to=${key(to)}`;
+}
+
+async function fetchJson(url, options) {
+  const res = await fetch(url, options);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || `Error ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+/**
+ * Carga los datos. Debe llamarse (y esperarse) antes de usar load().
+ * opts.mode: "public" | "admin" · opts.token: sesión del admin
+ */
+export async function init(opts = {}) {
+  mode = opts.mode || mode;
+  token = opts.token || token;
+  try {
+    const data =
+      mode === "admin"
+        ? await fetchJson("/api/admin", { headers: { authorization: `Bearer ${token}` } })
+        : await fetchJson(`/api/public?${busyRange()}`);
+    if (mode === "public") {
+      // La web no recibe las citas (protege a los clientes): solo los rangos ocupados
+      data.appointments = (data.busy || []).map((b, i) => ({ id: `busy-${i}`, ...b, status: "confirmed" }));
+      delete data.busy;
+    }
+    cache = withDefaults(data);
+    remote = true;
+  } catch (e) {
+    if (e.status === 401) throw e; // sesión del admin vencida: que el admin pida entrar de nuevo
+    // Sin servidor (desarrollo con «npx serve»): datos del navegador como antes
+    console.warn("[datos] usando localStorage:", e.message);
+    cache = loadLocal();
+    remote = false;
+  }
+  return cache;
+}
+
+/** Vuelve a descargar los datos (por ejemplo, para ver reservas nuevas). */
+export async function refresh() {
+  if (!remote) return cache;
+  await init();
+  emit({ type: "refresh" });
+  return cache;
+}
+
 export function load() {
+  if (!cache) cache = loadLocal(); // por si alguna pantalla se usa sin init()
+  return clone(cache);
+}
+
+export function save(data) {
+  const before = cache || withDefaults({});
+  cache = clone(data);
+  if (!remote) return saveLocal(cache);
+  if (mode === "admin") sendAdminChanges(before, cache);
+}
+
+/** Envía al servidor solo lo que cambió entre dos versiones de los datos. */
+function sendAdminChanges(before, after) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const jobs = [];
+  if (!same(before.settings, after.settings)) jobs.push({ action: "saveSettings", settings: after.settings });
+  const catalog = ["roles", "employees", "categories", "services"];
+  if (catalog.some((k) => !same(before[k], after[k]))) {
+    jobs.push({ action: "saveCatalog", roles: after.roles, employees: after.employees, categories: after.categories, services: after.services });
+  }
+  const prev = new Map(before.appointments.map((a) => [a.id, a]));
+  const next = new Map(after.appointments.map((a) => [a.id, a]));
+  for (const [id, a] of next) if (prev.has(id) && prev.get(id).status !== a.status) jobs.push({ action: "setStatus", id, status: a.status });
+  for (const id of prev.keys()) if (!next.has(id)) jobs.push({ action: "deleteAppointment", id });
+  // En orden, uno tras otro, para que no se pisen
+  queue = queue.then(() => runJobs(jobs));
+}
+let queue = Promise.resolve();
+
+async function runJobs(jobs) {
+  for (const job of jobs) {
+    try {
+      await adminCall(job);
+    } catch (e) {
+      emit({ type: "error", message: e.message });
+      return refresh().catch(() => {}); // recupera el estado real del servidor
+    }
+  }
+  if (jobs.length) emit({ type: "saved" });
+}
+
+/** Llamada directa al servidor del admin (también la usa la subida de imágenes). */
+export function adminCall(body) {
+  return fetchJson("/api/admin", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+}
+
+/** Espera a que terminen los guardados pendientes (por ejemplo, antes de salir). */
+export const flush = () => queue;
+
+/**
+ * Crea una reserva en la base de datos. Devuelve { id }.
+ * Si la hora se acaba de ocupar o ya pasó, lanza un error con status 409.
+ */
+export async function createBooking(b) {
+  if (!remote) return null; // sin servidor: la página la guarda localmente como antes
+  return fetchJson("/api/public", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(b),
+  });
+}
+
+/** Sube una imagen (data URL ya reducida) a Supabase Storage. Devuelve su URL pública. */
+export async function uploadImage(dataUrl, folder) {
+  if (!remote) return dataUrl; // sin servidor: se guarda en el navegador como antes
+  const { url } = await adminCall({ action: "uploadImage", dataUrl, folder });
+  return url;
+}
+
+/* ---------- Respaldo local (desarrollo sin servidor) ---------- */
+function loadLocal() {
   const base = clone(DEFAULTS);
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return base;
     const data = migrate(JSON.parse(raw), base);
-    // La contraseña ahora vive en Vercel: se borra la copia vieja que pudiera quedar en el navegador
+    // La contraseña vive en Vercel: se borra la copia vieja que pudiera quedar en el navegador
     if (data.settings && "adminPassword" in data.settings) {
       delete data.settings.adminPassword;
       localStorage.setItem(KEY, JSON.stringify(data));
     }
-    return {
-      ...base,
-      ...data,
-      settings: {
-        ...base.settings,
-        ...data.settings,
-        theme: { ...base.settings.theme, ...(data.settings && data.settings.theme) },
-      },
-    };
+    return withDefaults(data);
   } catch {
     return base;
   }
 }
 
-export function save(data) {
+function saveLocal(data) {
   try {
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {

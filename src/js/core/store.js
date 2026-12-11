@@ -2,7 +2,9 @@
 import { load, save } from "./storage.js";
 import { toMin } from "./schedule.js";
 
-const uid = () => Math.random().toString(36).slice(2, 10);
+// Id único también entre dispositivos (la base de datos lo usa como clave)
+const uid = () =>
+  globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 function collection(name) {
   return {

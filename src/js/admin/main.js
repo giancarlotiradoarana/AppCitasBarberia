@@ -11,6 +11,7 @@ import { bookingsSection } from "./bookings.js";
 import { reportsSection } from "./reports.js";
 import { icon } from "./icons.js";
 import * as alerts from "./alerts.js";
+import { init as initData, refresh as refreshData, onChange as onDataChange, isRemote } from "../core/storage.js";
 import { formatTime } from "../core/schedule.js";
 
 // Sesión firmada por el servidor (/api/login). Se guarda solo mientras la pestaña esté abierta.
@@ -49,14 +50,34 @@ function renderLogin() {
   root.innerHTML = `
     <div class="login">
       <form class="login__card" id="login">
+        <img class="login__logo" src="../src/icon/logo.png" alt="Barbería Wendeadpool" width="251" height="151" />
         <h1>Administración</h1>
         <p>Ingresa la contraseña para continuar.</p>
-        <div class="field"><label>Contraseña</label><input type="password" name="pw" autocomplete="current-password" autofocus required /></div>
+        <div class="field">
+          <label for="pw">Contraseña</label>
+          <div class="pw-field">
+            <input type="password" id="pw" name="pw" autocomplete="current-password" autofocus required />
+            <button type="button" class="pw-toggle" id="pw-toggle" aria-label="Mostrar contraseña" aria-pressed="false">${icon("eye", 20)}</button>
+          </div>
+        </div>
         <p id="err" style="color:#e53935;font-size:.85rem;margin-bottom:1rem" hidden></p>
         <button class="btn-a" style="width:100%" type="submit" id="login-btn">Entrar</button>
         <p style="margin-top:1rem;font-size:.8rem"><a href="../" style="color:var(--muted)">← Volver al sitio</a></p>
       </form>
     </div>`;
+  // Ojito: muestra u oculta la contraseña sin perder lo escrito ni el foco
+  $("#pw-toggle").onclick = () => {
+    const input = $("#pw");
+    const btn = $("#pw-toggle");
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    btn.innerHTML = icon(show ? "eyeOff" : "eye", 20);
+    btn.setAttribute("aria-pressed", String(show));
+    btn.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña");
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  };
+
   $("#login").onsubmit = async (e) => {
     e.preventDefault();
     const err = $("#err");
@@ -74,7 +95,7 @@ function renderLogin() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "No se pudo iniciar sesión.");
       saveToken(data);
-      renderApp();
+      await enterApp();
     } catch (ex) {
       err.textContent = ex instanceof TypeError || /JSON|Unexpected/.test(ex.message)
         ? "No se pudo conectar con el servidor. Si estás en tu PC, inicia el proyecto con «npx vercel dev»."
@@ -92,12 +113,30 @@ async function start() {
   if (!token) return renderLogin();
   try {
     const res = await fetch("/api/session", { headers: { authorization: `Bearer ${token}` } });
-    if (res.ok) return renderApp();
+    if (res.ok) return enterApp();
   } catch {
     /* sin conexión con el servidor: se pide entrar de nuevo */
   }
   clearToken();
   renderLogin();
+}
+
+/** Descarga los datos del negocio (incluidas las citas) con la sesión y abre el panel. */
+async function enterApp() {
+  root.innerHTML = `<div class="login"><p style="position:relative;color:#fff;font-weight:600">Cargando datos…</p></div>`;
+  try {
+    await initData({ mode: "admin", token: getToken() });
+  } catch (e) {
+    clearToken();
+    renderLogin();
+    if (e.status !== 401) {
+      $("#err").textContent = e.message;
+      $("#err").hidden = false;
+    }
+    return;
+  }
+  applyTheme();
+  renderApp();
 }
 
 function renderApp(current = "dashboard") {
@@ -164,7 +203,7 @@ function renderApp(current = "dashboard") {
   $("#scrim").onclick = closeMenu;
   $("#bell").onclick = () => show("bookings");
   $("#visit").onclick = () => (location.href = "../");
-  $("#logout").onclick = () => { clearToken(); renderLogin(); };
+  $("#logout").onclick = () => { clearInterval(pollTimer); clearToken(); renderLogin(); };
 
   // ---------- Alertas de reservas nuevas ----------
   const renderSound = () => {
@@ -208,8 +247,29 @@ function renderApp(current = "dashboard") {
     onOpen: () => show("bookings"),
   });
 
+  // Con la base de datos: revisa cada 20 s si entraron reservas desde cualquier teléfono
+  clearInterval(pollTimer);
+  if (isRemote()) {
+    pollTimer = setInterval(async () => {
+      if (document.hidden || document.querySelector(".modal.is-open")) return; // no interrumpe un formulario abierto
+      try {
+        await refreshData();
+        alerts.checkNow();
+      } catch (e) {
+        if (e.status === 401) { clearToken(); renderLogin(); }
+      }
+    }, 20000);
+  }
+  offDataChange();
+  offDataChange = onDataChange((ev) => {
+    if (ev.type === "error") toast({ title: "No se pudo guardar", body: ev.message });
+  });
+
   show(location.hash === "#bookings" ? "bookings" : current);
 }
+
+let pollTimer = null;
+let offDataChange = () => {};
 
 /** Aviso flotante abajo a la derecha. Se cierra solo a los 8 segundos. */
 function toast({ title, body, action, onAction }) {

@@ -4,9 +4,15 @@
 !.env.example
 .vercel
 
+# Scripts de la base de datos: se ejecutan a mano en Supabase, no se publican
+supabase/
+
 # Dependencias y editor
 node_modules
 .vscode
 
 # Archivos temporales
 .tmp*
+
+# Scripts SQL de la base de datos: se ejecutan a mano en Supabase y no se publican
+supabase/

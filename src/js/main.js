@@ -1,5 +1,6 @@
 import { applyTheme } from "./core/theme.js";
 import { getBarbers } from "./core/store.js";
+import { init as initData, refresh as refreshData } from "./core/storage.js";
 import { initSplash } from "./pages/splash.js";
 import { initBarbers } from "./pages/barbers.js";
 import { playLetsGo } from "./pages/letsgo.js";
@@ -49,7 +50,9 @@ function goServices() {
   if (window.gsap) gsap.from("#view-services", { opacity: 0, duration: 0.5 });
 }
 
-function goDatetime() {
+async function goDatetime() {
+  // Horas ocupadas al día: otro cliente pudo reservar mientras este elegía
+  await refreshData().catch(() => {});
   initDatetime({
     barber: booking.barber,
     service: booking.service,
@@ -92,10 +95,14 @@ document.getElementById("services-back").addEventListener("click", goBarbers); /
 document.getElementById("datetime-back").addEventListener("click", goServices);
 document.getElementById("confirm-back").addEventListener("click", goDatetime);
 
+// Los datos se piden apenas abre la página, en paralelo con la animación de la portada
+const dataReady = initData({ mode: "public" }).catch(() => {});
+
 let leftSplash = false;
-function leaveSplash() {
+async function leaveSplash() {
   if (leftSplash) return;
   leftSplash = true;
+  await dataReady; // normalmente ya llegaron durante la portada
   goBarbers();
 }
 
@@ -103,6 +110,9 @@ applyTheme();
 show("view-splash");
 initSplash().then(() => setTimeout(leaveSplash, 700));
 
-// Mientras corre la portada, descarga las fotos de los barberos para que aparezcan al instante
-for (const b of getBarbers()) if (b.photo) new Image().src = b.photo;
+// Mientras corre la portada, descarga los datos (barberos, servicios, horas ocupadas) y las fotos
+dataReady.then(() => {
+  applyTheme(); // colores guardados en la base de datos
+  for (const b of getBarbers()) if (b.photo) new Image().src = b.photo;
+});
 document.getElementById("view-splash").addEventListener("click", leaveSplash);

@@ -4,6 +4,7 @@ import { formatTime, formatLongDate, keyToDate, toMin, isPastDateTime } from "..
 import { initParticles } from "./particles.js";
 import { validateName, validatePhone, formatPhone, isTypingError } from "../core/validate.js";
 import { buildBookingMessage, whatsappUrl } from "../core/messages.js";
+import { createBooking } from "../core/storage.js";
 
 const $ = (id) => document.getElementById(id);
 let particlesStarted = false;
@@ -175,9 +176,10 @@ export function initConfirm({ barber, service, date, time, onEdit, onTaken, onDo
 
   $("cf-edit").onclick = onEdit;
 
-  btn.onclick = () => {
+  btn.onclick = async () => {
     // Después de enviar, el botón sirve para empezar una reserva nueva
     if (btn.classList.contains("is-done")) return onDone();
+    if (btn.disabled) return; // evita doble clic mientras se guarda
 
     const rn = nameField.check("submit");
     const rp = phoneField.check("submit");
@@ -202,25 +204,37 @@ export function initConfirm({ barber, service, date, time, onEdit, onTaken, onDo
       return;
     }
 
-    appointments.add({
-      barberId: barber.id,
-      barberName: barber.name,
-      serviceId: service.id,
-      serviceName: service.name,
-      price: service.price,
-      priceMax: service.priceMax || null,
-      duration: service.duration,
-      date,
-      time,
-      clientName: name,
-      clientPhone: phone, // a este número se le envía la confirmación desde Admin → Reservas
-      status: "pending", // queda pendiente hasta que el negocio la confirme por WhatsApp
-      createdAt: new Date().toISOString(),
-    });
-
     const text = buildBookingMessage({ business: s.businessName, barber, service, date, time, name, phone });
-    // Se abre en la misma acción del clic para que el navegador no lo bloquee
-    openWhatsApp(whatsappUrl(number, text));
+    const url = whatsappUrl(number, text);
+
+    // 1) Se guarda en la base de datos. Ahí se revisa de nuevo que la hora siga libre.
+    const label = btn.querySelector("span");
+    btn.disabled = true;
+    label.textContent = "Reservando…";
+    try {
+      const saved = await createBooking({ barberId: barber.id, serviceId: service.id, date, time, name, phone });
+      if (!saved) {
+        // Sin servidor (desarrollo local): se guarda en el navegador como antes
+        appointments.add({
+          barberId: barber.id, barberName: barber.name, serviceId: service.id, serviceName: service.name,
+          price: service.price, priceMax: service.priceMax || null, duration: service.duration,
+          date, time, clientName: name, clientPhone: phone, status: "pending", createdAt: new Date().toISOString(),
+        });
+      }
+    } catch (e) {
+      btn.disabled = false;
+      label.textContent = "Confirmar cita";
+      if (e.status === 409) {
+        alert(e.message); // la hora se ocupó o ya pasó
+        return onTaken();
+      }
+      $("cf-note").textContent = `⚠️ ${e.message || "No se pudo guardar la reserva. Revisa tu conexión e inténtalo de nuevo."}`;
+      return;
+    }
+    btn.disabled = false;
+
+    // 2) Se abre WhatsApp con la reserva lista para enviar
+    openWhatsApp(url);
 
     // Limpia los datos del cliente: la reserva ya quedó guardada y enviada
     nameField.reset();

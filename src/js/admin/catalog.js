@@ -2,6 +2,7 @@
 import { services, categories, employees, settings } from "../core/store.js";
 import { esc, money, formatDuration, readImage } from "../core/utils.js";
 import { openForm, confirmDelete, $ } from "./ui.js";
+import { uploadImage } from "../core/storage.js";
 
 export const servicesSection = {
   title: "Servicios y precios",
@@ -57,7 +58,7 @@ export const servicesSection = {
         ],
         async onSubmit(v) {
           const data = { ...v, priceMax: v.priceMax > v.price ? v.priceMax : null };
-          if (v.image) data.image = await readImage(v.image, 900);
+          if (v.image) data.image = await uploadImage(await readImage(v.image, 900), "servicios");
           else delete data.image; // conserva la imagen actual
           if (s.id) services.update(s.id, data);
           else {
@@ -80,7 +81,7 @@ export const servicesSection = {
         ],
         async onSubmit(v) {
           const data = { icon: v.icon, name: v.name };
-          if (v.image) data.image = await readImage(v.image, 900);
+          if (v.image) data.image = await uploadImage(await readImage(v.image, 900), "categorias");
           if (c.id) categories.update(c.id, data); else categories.add({ image: "", ...data });
           refresh();
         },
