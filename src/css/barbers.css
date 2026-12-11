@@ -147,6 +147,13 @@
 
 .empty { margin: auto; padding: 2rem; text-align: center; font-style: italic; opacity: .8; }
 
+/* Solo celular: el nombre vertical un poco más pequeño para que no tape el cargo */
+@media (max-width: 899px) {
+  .stage__name { font-size: clamp(1.8rem, min(11.5vw, 7.5vh), 4.2rem); }
+}
+
 @media (min-width: 900px) {
   .barbers { max-width: 520px; box-shadow: 0 0 80px rgba(0, 0, 0, .4); }
+  /* Solo en PC: el cargo y la calificación bajan para separarse del nombre vertical (que no se mueve) */
+  .stage__role { bottom: -.6rem; }
 }
