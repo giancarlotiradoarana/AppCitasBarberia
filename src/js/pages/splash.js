@@ -1,7 +1,7 @@
 import { settings } from "../core/store.js";
 
 // Duración de la animación de entrada (definida en splash.css)
-const INTRO_MS = 2100;
+const INTRO_MS = 2800;
 
 /**
  * Rellena los textos de la portada. La animación corre en CSS desde que se pinta la página,
