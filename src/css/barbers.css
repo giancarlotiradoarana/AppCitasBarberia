@@ -156,4 +156,6 @@
   .barbers { max-width: 520px; box-shadow: 0 0 80px rgba(0, 0, 0, .4); }
   /* Solo en PC: el cargo y la calificación bajan para separarse del nombre vertical (que no se mueve) */
   .stage__role { bottom: -.6rem; }
+  /* Solo en PC: el nombre baja un poco para separarse del logo */
+  .stage__name { translate: 0 2.4rem; }
 }
