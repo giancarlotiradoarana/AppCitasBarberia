@@ -1,6 +1,7 @@
 // Alertas de reservas nuevas en el admin: suena el audio del negocio y aparece una notificación del sistema.
-// Hoy detecta las reservas hechas en este mismo navegador (por ejemplo, el sitio abierto en otra pestaña).
-// Cuando se conecte un backend (Supabase / push), basta con llamar a checkNow() al recibir una reserva.
+// Con Supabase, admin/main.js descarga los datos cada 20 s y llama a checkNow(): detecta reservas de cualquier teléfono.
+// Sin servidor (npx serve) detecta las hechas en este mismo navegador, vía el evento "storage".
+// El admin tiene que estar abierto: con el navegador cerrado no suena (para eso harían falta notificaciones push).
 import { appointments, settings } from "../core/store.js";
 import { formatTime, formatLongDate, keyToDate } from "../core/schedule.js";
 

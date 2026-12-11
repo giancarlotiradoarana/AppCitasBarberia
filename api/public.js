@@ -26,16 +26,22 @@ export async function GET(request) {
     const to = url.searchParams.get("to");
     const range = DATE.test(from || "") && DATE.test(to || "") ? { p_from: from, p_to: to } : null;
 
-    const [settings, roles, employees, categories, services, busy] = await Promise.all([
+    const [settings, roles, employees, categories, services, busy, ratings] = await Promise.all([
       sb("/rest/v1/app_settings?id=eq.1&select=data"),
       sb("/rest/v1/roles?select=*&order=position"),
       sb("/rest/v1/employees?select=*&active=eq.true&order=position"),
       sb("/rest/v1/categories?select=*&order=position"),
       sb("/rest/v1/services?select=*&order=position"),
       range ? sb("/rest/v1/rpc/get_busy_slots", { method: "POST", body: range }) : Promise.resolve([]),
+      sb("/rest/v1/rpc/get_barber_ratings", { method: "POST", body: {} }).catch(() => []),
     ]);
 
     const data = fromDb({ settings: settings[0]?.data, roles, employees, categories, services });
+    // Promedio por barbero (solo número y cantidad). Si aún no se ejecutó ratings.sql, se omite.
+    for (const r of ratings || []) {
+      const e = data.employees.find((x) => x.id === r.barber_id);
+      if (e) e.rating = { average: Number(r.average), total: r.total };
+    }
     // Solo barbero, día, hora y duración: nunca nombre ni WhatsApp del cliente
     data.busy = (busy || []).map((b) => ({ barberId: b.barber_id, date: b.day, time: String(b.start_time).slice(0, 5), duration: b.duration }));
     return json(data);

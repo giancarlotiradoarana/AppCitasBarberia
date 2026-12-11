@@ -43,16 +43,40 @@ function fitVerticalName(tries = 60) {
 let resizeTimer = null;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => fitVerticalName(), 120);
+  resizeTimer = setTimeout(() => { placeName(); fitVerticalName(); }, 120);
 });
+
+/** "★ 4,8 · 32 opiniones" debajo del cargo. Se oculta si el barbero aún no tiene opiniones. */
+function renderRating(b) {
+  const el = $("barber-rating");
+  const r = b.rating;
+  if (!r || !r.total) {
+    el.hidden = true;
+    return;
+  }
+  const avg = r.average.toLocaleString("es-PE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  el.innerHTML = `<b aria-hidden="true">★</b><strong>${avg}</strong> · ${r.total} opinión${r.total === 1 ? "" : "es"}`;
+  el.setAttribute("aria-label", `Calificación ${avg} de 5, ${r.total} opinión${r.total === 1 ? "" : "es"}`);
+  el.hidden = false;
+}
+
+/** El nombre vertical va encima del cargo: si hay calificación, se sube para no tocarlos. */
+function placeName() {
+  const name = $("barber-name");
+  const role = document.querySelector(".stage__role");
+  if (!name || !role || !role.offsetHeight) return;
+  name.style.bottom = `${role.offsetTop > 0 ? role.offsetHeight + 24 : 52}px`;
+}
 
 function renderBarber(animate = true) {
   const b = barbers[index];
   const photo = $("barber-photo");
   const ph = $("barber-placeholder");
   $("barber-name").textContent = b.name;
-  fitVerticalName();
   $("barber-role").textContent = b.title || "Barbero profesional";
+  renderRating(b);
+  placeName();
+  fitVerticalName(); // vuelve a medir con la nueva posición
   $("watermark").textContent = (settings.get().businessName || "").slice(0, 4);
 
   if (b.photo) {
