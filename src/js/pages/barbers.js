@@ -5,6 +5,7 @@ import { initParticles } from "./particles.js";
 const $ = (id) => document.getElementById(id);
 let barbers = [];
 let index = 0;
+let stageObserver = null;
 
 function whatsappHelpUrl() {
   const n = (settings.get().whatsapp || "").replace(/\D/g, "");
@@ -32,7 +33,7 @@ function fitVerticalName(tries = 60) {
   }
   el.style.fontSize = "";
   const bottom = parseFloat(getComputedStyle(el).bottom) || 0;
-  const available = stage.clientHeight - bottom - 12; // margen para que no toque el logo
+  const available = stage.clientHeight - bottom - 28; // margen para que no toque el logo
   let size = parseFloat(getComputedStyle(el).fontSize);
   while (el.offsetHeight > available && size > 18) {
     size -= 2;
@@ -133,6 +134,12 @@ export function initBarbers({ onContinue }) {
 
   index = Math.min(index, barbers.length - 1);
   renderBarber(false);
+
+  // Si el escenario cambia de alto (ventana de PC, fuentes, imágenes), se vuelve a ajustar el nombre
+  if (window.ResizeObserver && !stageObserver) {
+    stageObserver = new ResizeObserver(() => placeName());
+    stageObserver.observe($("stage"));
+  }
 
   $("picker").onclick = (e) => {
     const btn = e.target.closest("[data-i]");
